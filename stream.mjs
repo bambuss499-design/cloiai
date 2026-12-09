@@ -1,0 +1,5 @@
+export async function pipeTokens(upstream,res,cloud){
+ res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});res.flushHeaders?.();
+ const write=(obj)=>{if(!res.destroyed)res.write(JSON.stringify(obj)+'\n')};let pending='', emitted=false, outputTokens; 
+ try{for await(const chunk of upstream.body.pipeThrough(new TextDecoderStream())){pending+=chunk;const lines=pending.split('\n');pending=lines.pop();for(const line of lines){const value=cloud?(line.startsWith('data:')?line.slice(5).trim():''):line.trim();if(!value||value==='[DONE]')continue;const data=JSON.parse(value), token=cloud?data.choices?.[0]?.delta?.content:data.message?.content;if(data.error)throw Error();const count=data.usage?.completion_tokens??data.x_groq?.usage?.completion_tokens??data.eval_count;if(Number.isSafeInteger(count)&&count>=0)outputTokens=count;if(typeof token==='string'&&token){emitted=true;write({token})}}}if(!emitted)write({error:'The reply engine returned no text.'});else write({done:true,outputTokens})}catch{write({error:'The reply stream was interrupted.'})}finally{if(!res.destroyed)res.end()}
+}

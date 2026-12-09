@@ -1,0 +1,1 @@
+document.body.hidden=true;fetch('/api/account',{cache:'no-store'}).then(r=>r.json()).then(s=>{if(!s.signedIn)return location.replace('/login.html');const script=document.createElement('script');script.src='/app.js?v=foxxy-max';script.onload=()=>document.body.hidden=false;document.body.append(script)}).catch(()=>location.replace('/login.html'));
